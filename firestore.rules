@@ -1,0 +1,105 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ── DEFAULT DENY ──────────────────────────────────────
+    // Every path not explicitly matched below is blocked.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ── HELPER FUNCTIONS ──────────────────────────────────
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    // HIGH-04 / LOW-01 FIX:
+    // Admin is determined exclusively by the server-issued custom claim 'admin: true'.
+    // The admin email is no longer hardcoded here; the claim is set by the server
+    // only after verifying the user's identity via auth.verify_id_token().
+    function isAdmin() {
+      return isSignedIn()
+        && request.auth.token.get('admin', false) == true
+        && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string
+        && id.size() >= 1
+        && id.size() <= 128
+        && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // ── SETTINGS (global app config / pricing) ────────────
+    // Read: authenticated users only (was: public — now restricted
+    // to prevent unauthenticated scraping of pricing/payment links).
+    // Write: admin only.
+    match /settings/{settingId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    // ── SUBSCRIPTIONS ─────────────────────────────────────
+    // MED-03 FIX:
+    // Users can READ their own document only.
+    // ALL WRITES go through the server (Firebase Admin SDK bypasses these rules).
+    // This prevents any client from writing subscriptionTier: "supreme" directly.
+    match /subscriptions/{userId} {
+      allow read: if isSignedIn() && (request.auth.uid == userId || isAdmin());
+      allow write: if isAdmin(); // Client writes blocked — server uses Admin SDK
+    }
+
+    // ── SUPPORT TICKETS ───────────────────────────────────
+    // Create: authenticated user, for their own email only, status must start as "pending"
+    // Read:   user sees only their own tickets; admin sees all
+    // Update: admin only (to resolve tickets)
+    // Delete: admin only
+    match /tickets/{ticketId} {
+      allow read: if isSignedIn() && (
+        isAdmin() ||
+        (resource.data.userEmail != null
+          && request.auth.token.email != null
+          && resource.data.userEmail == request.auth.token.email)
+      );
+
+      allow create: if isSignedIn()
+        && isValidId(ticketId)
+        && request.resource.data.id == ticketId
+        && request.resource.data.status == "pending"
+        && request.resource.data.userEmail != null
+        && request.auth.token.email != null
+        && request.resource.data.userEmail == request.auth.token.email
+        && request.resource.data.keys().hasOnly([
+             'id', 'userEmail', 'username', 'subject', 'message', 'createdAt', 'status'
+           ]);
+
+      allow update: if isAdmin()
+        && request.resource.data.status == "resolved"
+        && request.resource.data.id == resource.data.id
+        && request.resource.data.userEmail == resource.data.userEmail
+        && request.resource.data.username == resource.data.username
+        && request.resource.data.subject == resource.data.subject
+        && request.resource.data.message == resource.data.message
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.adminReply is string
+        && request.resource.data.adminReply.size() > 0
+        && request.resource.data.repliedAt is number;
+
+      allow delete: if isAdmin();
+    }
+
+    // ── RATE LIMIT STORE ──────────────────────────────────
+    // Server-side only — no client access to rate limit documents.
+    match /_ratelimit/{ip} {
+      allow read, write: if false; // Admin SDK only
+    }
+
+    // ── PROCESSED PAYMENTS (idempotency store) ────────────
+    // Server-side only — clients must never be able to read or
+    // manipulate the processed payment log.
+    match /_processed_payments/{paymentId} {
+      allow read, write: if false; // Admin SDK only
+    }
+  }
+}

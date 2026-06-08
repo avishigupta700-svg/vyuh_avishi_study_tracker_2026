@@ -1,0 +1,6 @@
+{
+  "name": "VYUH Study Tracker App",
+  "description": "An improvised revision planning and velocity tracker for CA Final candidates, featuring Spaced Repetition, Pomodoro, AI study planning, and detailed analytics.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

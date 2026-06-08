@@ -1,0 +1,23 @@
+# CA Final Revision Tracker — Python Dependencies
+# Install with: pip install -r requirements.txt
+
+# Web framework
+fastapi>=0.115.0
+uvicorn[standard]>=0.30.0
+
+# HTTP client (Razorpay API calls)
+requests>=2.32.0
+
+# Firebase Admin SDK (token verification, Firestore Admin writes)
+# The Admin SDK handles RS256 JWT verification using Google's public keys.
+firebase-admin>=6.5.0
+
+# Google Gemini AI client
+google-genai>=1.0.0
+
+# Environment variable management
+python-dotenv>=1.0.0
+
+# Cryptography — used internally by firebase-admin for RS256 key operations
+# Pinned to avoid known CVEs in older versions
+cryptography>=42.0.0

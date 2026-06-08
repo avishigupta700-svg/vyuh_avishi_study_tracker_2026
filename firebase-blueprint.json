@@ -1,0 +1,63 @@
+{
+  "entities": {
+    "Setting": {
+      "title": "Setting",
+      "description": "Global settings including customizable subscription plans configuration",
+      "type": "object",
+      "properties": {
+        "plansConfig": {
+          "type": "object",
+          "description": "Subscription plans mapping"
+        },
+        "examDate": {
+          "type": "string",
+          "description": "Global attempt target exam date"
+        }
+      },
+      "required": ["plansConfig"]
+    },
+    "SupportTicket": {
+      "title": "SupportTicket",
+      "description": "Support ticket raised by a student",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userEmail": { "type": "string" },
+        "username": { "type": "string" },
+        "subject": { "type": "string" },
+        "message": { "type": "string" },
+        "createdAt": { "type": "number" },
+        "status": { "type": "string" },
+        "adminReply": { "type": "string" },
+        "repliedAt": { "type": "number" }
+      },
+      "required": ["id", "userEmail", "username", "subject", "message", "createdAt", "status"]
+    },
+    "UserSubscription": {
+      "title": "UserSubscription",
+      "description": "Subscription and verified tiers for a specific student UID",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "verifiedTiers": { "type": "array" },
+        "subscriptionTier": { "type": "string" },
+        "updatedAt": { "type": "number" }
+      },
+      "required": ["uid", "verifiedTiers", "subscriptionTier"]
+    }
+  },
+  "firestore": {
+    "settings/{settingId}": {
+      "schema": "Setting",
+      "description": "Global settings"
+    },
+    "tickets/{ticketId}": {
+      "schema": "SupportTicket",
+      "description": "Support tickets collection"
+    },
+    "subscriptions/{userId}": {
+      "schema": "UserSubscription",
+      "description": "User subscriptions state"
+    }
+  }
+}
